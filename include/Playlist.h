@@ -20,6 +20,13 @@ struct PlaylistNode {
     PlaylistNode* next;
 
     PlaylistNode(AudioTrack* t) : track(t), next(nullptr) {}
+
+    PlaylistNode* cloneList(){
+        PlaylistNode* node = new PlaylistNode(track->clone().release());
+        if(next) node->next = next->cloneList();
+        return node;
+    }
+
     ~PlaylistNode() = default;
 };
 
@@ -39,6 +46,9 @@ public:
      * Destructor
      */
     ~Playlist();
+
+    Playlist(const Playlist& other);
+    Playlist& operator=(const Playlist& other);
 
     /**
      * Add a track to the playlist

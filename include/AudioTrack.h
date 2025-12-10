@@ -18,6 +18,8 @@
  * 
  */
 class AudioTrack {
+private:
+    bool del = true;
 protected:
     std::string title;
     std::vector<std::string> artists;
@@ -65,6 +67,8 @@ public:
      * HINT: Clean up current data, steal from other, reset other
      */
     AudioTrack& operator=(AudioTrack&& other) noexcept;
+
+    void sync_bpm(int new_bpm);
 
     // ========== VIRTUAL FUNCTIONS FOR POLYMORPHISM ==========
 

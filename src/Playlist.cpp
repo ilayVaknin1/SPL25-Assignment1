@@ -2,7 +2,7 @@
 #include "AudioTrack.h"
 #include <iostream>
 #include <algorithm>
-Playlist::Playlist(const std::string& name) 
+Playlist::Playlist(const std::string& name)
     : head(nullptr), playlist_name(name), track_count(0) {
     std::cout << "Created playlist: " << name << std::endl;
 }
@@ -12,11 +12,49 @@ Playlist::~Playlist() {
     #ifdef DEBUG
     std::cout << "Destroying playlist: " << playlist_name << std::endl;
     #endif
+    
+    PlaylistNode* current = head;
+    while(head)
+    {
+        current = head;
+        head = head->next;
+        delete current->track;
+        delete current;
+    }
+
+}
+
+Playlist::Playlist(const Playlist& other): 
+    head(other.head->cloneList()), playlist_name(other.playlist_name), track_count(other.track_count){
+}
+
+Playlist& Playlist::operator=(const Playlist& other){
+    if (this != &other){
+        PlaylistNode* current = head;
+        while(head)
+        {
+            current = head;
+            head = head->next;
+            delete current->track;
+            delete current;
+        }
+        head = nullptr;
+
+        if(other.head)
+            head = other.head->cloneList();
+
+        playlist_name = other.playlist_name;
+        track_count = other.track_count;
+    }
+    
+    return *this;
 }
 
 void Playlist::add_track(AudioTrack* track) {
     if (!track) {
+        #ifdef DEBUG
         std::cout << "[Error] Cannot add null track to playlist" << std::endl;
+        #endif
         return;
     }
 
@@ -27,9 +65,9 @@ void Playlist::add_track(AudioTrack* track) {
     new_node->next = head;
     head = new_node;
     track_count++;
-
+    
     std::cout << "Added '" << track->get_title() << "' to playlist '" 
-              << playlist_name << "'" << std::endl;
+    << playlist_name << "'" << std::endl;
 }
 
 void Playlist::remove_track(const std::string& title) {
@@ -49,6 +87,9 @@ void Playlist::remove_track(const std::string& title) {
         } else {
             head = current->next;
         }
+        delete current->track;
+        delete current;
+        current = nullptr;
 
         track_count--;
         std::cout << "Removed '" << title << "' from playlist" << std::endl;

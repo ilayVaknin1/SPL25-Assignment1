@@ -6,7 +6,7 @@
 AudioTrack::AudioTrack(const std::string& title, const std::vector<std::string>& artists, 
                       int duration, int bpm, size_t waveform_samples)
     : title(title), artists(artists), duration_seconds(duration), bpm(bpm), 
-      waveform_size(waveform_samples) {
+      waveform_data(nullptr), waveform_size(waveform_samples) {
 
     // Allocate memory for waveform analysis
     waveform_data = new double[waveform_size];
@@ -28,6 +28,10 @@ AudioTrack::AudioTrack(const std::string& title, const std::vector<std::string>&
     #endif
 }
 
+void AudioTrack::sync_bpm(int new_bpm){
+    bpm = new_bpm;
+}
+
 // ========== TODO: STUDENTS IMPLEMENT RULE OF 5 ==========
 
 AudioTrack::~AudioTrack() {
@@ -35,16 +39,33 @@ AudioTrack::~AudioTrack() {
     #ifdef DEBUG
     std::cout << "AudioTrack destructor called for: " << title << std::endl;
     #endif
-    // Your code here...
+
+    if(del){
+        delete[] waveform_data;
+        waveform_data = nullptr; 
+    }
 }
 
-AudioTrack::AudioTrack(const AudioTrack& other)
+AudioTrack::AudioTrack(const AudioTrack& other) : 
+    title(other.title), 
+    artists(std::vector<std::string>()),
+    duration_seconds(other.duration_seconds), 
+    bpm(other.bpm),
+    waveform_data(new double[other.waveform_size]),
+    waveform_size(other.waveform_size)
 {
     // TODO: Implement the copy constructor
     #ifdef DEBUG
     std::cout << "AudioTrack copy constructor called for: " << other.title << std::endl;
     #endif
-    // Your code here...
+
+    for (std::string s : other.artists){
+        artists.push_back(s);
+    }
+
+    for (size_t i = 0; i < other.waveform_size; i++){
+        waveform_data[i] = other.waveform_data[i];
+    }
 }
 
 AudioTrack& AudioTrack::operator=(const AudioTrack& other) {
@@ -52,16 +73,39 @@ AudioTrack& AudioTrack::operator=(const AudioTrack& other) {
     #ifdef DEBUG
     std::cout << "AudioTrack copy assignment called for: " << other.title << std::endl;
     #endif
-    // Your code here...
+    if(this != &other){
+        title = other.title;
+
+        artists.clear();
+        for(std::string s : other.artists) artists.push_back(s);
+
+        duration_seconds = other.duration_seconds;
+        bpm = other.bpm;
+
+        delete[] waveform_data;
+        waveform_data = new double[other.waveform_size];
+        for (size_t i = 0; i < other.waveform_size; i++){
+            waveform_data[i] = other.waveform_data[i];
+        }
+
+        waveform_size = other.waveform_size;
+    }
     return *this;
 }
 
-AudioTrack::AudioTrack(AudioTrack&& other) noexcept {
+AudioTrack::AudioTrack(AudioTrack&& other) noexcept : 
+        title(other.title), 
+        artists(std::move(other.artists)), 
+        duration_seconds(other.duration_seconds), 
+        bpm(other.bpm),
+        waveform_data(other.waveform_data), 
+        waveform_size(other.waveform_size) {
     // TODO: Implement the move constructor
     #ifdef DEBUG
     std::cout << "AudioTrack move constructor called for: " << other.title << std::endl;
     #endif
-    // Your code here...
+
+    other.del = false;
 }
 
 AudioTrack& AudioTrack::operator=(AudioTrack&& other) noexcept {
@@ -71,6 +115,15 @@ AudioTrack& AudioTrack::operator=(AudioTrack&& other) noexcept {
     std::cout << "AudioTrack move assignment called for: " << other.title << std::endl;
     #endif
     // Your code here...
+    if(this != &other){
+        title = other.title;
+        artists = std::move(other.artists);
+        duration_seconds = other.duration_seconds;
+        bpm = other.bpm;
+        waveform_data = other.waveform_data;
+        waveform_size = other.waveform_size;
+        other.del = false;
+    }
     return *this;
 }
 

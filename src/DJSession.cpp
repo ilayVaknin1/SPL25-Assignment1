@@ -9,7 +9,16 @@
 
 
 DJSession::DJSession(const std::string& name, bool play_all)
-    : session_name(name), play_all(play_all) {
+    : session_name(name),
+    library_service(),
+    controller_service(),
+    mixing_service(),
+    config_manager(),
+    session_config(),
+    track_titles(),
+    play_all(play_all),
+    stats()
+    {
     std::cout << "DJ Session System initialized: " << session_name << std::endl;
 }
 
@@ -23,6 +32,7 @@ bool DJSession::load_playlist(const std::string& playlist_name)  {
     std::cout << "[System] Loading playlist: " << playlist_name << "\n";
     
     // Find the playlist in the session config
+
     auto it = session_config.playlists.find(playlist_name);
     if (it == session_config.playlists.end()) {
         std::cerr << "[ERROR] Playlist '" << playlist_name << "' not found in configuration.\n";
@@ -63,8 +73,22 @@ bool DJSession::load_playlist(const std::string& playlist_name)  {
 
  */
 int DJSession::load_track_to_controller(const std::string& track_name) {
-    // Your implementation here
-    return 0; // Placeholder
+    AudioTrack* track = library_service.findTrack(track_name);
+    if(!track){
+        #ifdef DEBUG
+            std::cout << "[ERROR] Track: '" << track_name << "' not found in library" << std::endl;
+        #endif
+        stats.errors++;
+        return 0;
+    }
+    std::cout << "[System] Loading track '" << track_name << "' to controller..." << std::endl;
+    int cacheResult = controller_service.loadTrackToCache(*track);
+    controller_service.displayCacheStatus();
+    if(cacheResult == 1) stats.cache_hits++;
+    if(cacheResult == -1) stats.cache_evictions++;
+    if(cacheResult <= 0) stats.cache_misses++;
+
+    return cacheResult;
 }
 
 /**
@@ -75,8 +99,33 @@ int DJSession::load_track_to_controller(const std::string& track_name) {
  */
 bool DJSession::load_track_to_mixer_deck(const std::string& track_title) {
     std::cout << "[System] Delegating track transfer to MixingEngineService for: " << track_title << std::endl;
-    // your implementation here
-    return false; // Placeholder
+    AudioTrack* track = controller_service.getTrackFromCache(track_title);
+    //controller_service.displayCacheStatus(); double print
+
+    if(!track){
+        #ifdef DEBUG
+            std::cout << "[ERROR] Track: " << track_title <<" not found in cache" << std::endl;
+        #endif
+        stats.errors++;
+        return false;
+    }
+    int loadResult = mixing_service.loadTrackToDeck(*track);
+    mixing_service.displayDeckStatus();
+    if(loadResult == 0) {
+        stats.deck_loads_a++;
+        stats.transitions++;
+    }
+    if(loadResult == 1) {
+        stats.deck_loads_b++;
+        stats.transitions++;
+    }
+    if(loadResult == -1){
+        #ifdef DEBUG
+            std::cout << "[ERROR] Track: " << track_title <<" not loaded to deck" << std::endl;
+        #endif
+        stats.errors++;
+    }
+    return loadResult == 0 || loadResult == 1;
 }
 
 /**
@@ -107,8 +156,37 @@ void DJSession::simulate_dj_performance() {
     std::cout << "Cache Capacity: " << session_config.controller_cache_size << " slots (LRU policy)" << std::endl;
     std::cout << "\n--- Processing Tracks ---" << std::endl;
 
-    std::cout << "TODO: Implement the DJ performance simulation workflow here." << std::endl;
-    // Your implementation here
+    if(play_all){
+        std::vector<std::string> playlist_names;
+        for (const auto& pair : session_config.playlists) {
+            playlist_names.push_back(pair.first);
+        }
+        std::sort(playlist_names.begin(), playlist_names.end());
+    
+        for(std::string name : playlist_names){
+            if(!load_playlist(name)){
+                #ifdef DEBUG
+                    std::cout << "[ERROR] playlist " << name << "did not load correctly, skipping" << std::endl;
+                #endif
+            } else {
+                std::reverse(track_titles.begin(), track_titles.end());
+                for(std::string track_title : track_titles){
+                    std::cout << "\n--- Processing: " << track_title << " ---" << std::endl;
+                    stats.tracks_processed++;
+                    //Cache Loading Phase
+                    load_track_to_controller(track_title);
+                    //Deck Loading Phase
+                    load_track_to_mixer_deck(track_title);
+                }
+                print_session_summary();
+                //stats = DJSession::SessionStats(); // was told to clear, but it does not match output.
+            }
+        }
+    } else {
+        display_playlist_menu_from_config();
+    }
+
+    std::cout << "Session cancelled by user or all playlists played." << std::endl;
 }
 
 
@@ -118,7 +196,7 @@ void DJSession::simulate_dj_performance() {
  * @return: true if configuration loaded successfully; false on error
  */
 bool DJSession::load_configuration() {
-    const std::string config_path = "bin/dj_config.txt";
+    const std::string config_path = "bin/dj_config.txt"; 
     
     std::cout << "Loading configuration from: " << config_path << std::endl;
     

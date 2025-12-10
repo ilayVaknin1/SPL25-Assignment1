@@ -18,7 +18,20 @@ AudioTrack* LRUCache::get(const std::string& track_id) {
  * TODO: Implement the put() method for LRUCache
  */
 bool LRUCache::put(PointerWrapper<AudioTrack> track) {
-    return false; // Placeholder
+    if(!track) return false;
+    auto slot_index = findSlot(track->get_title());
+    if(slot_index < max_size){
+        slots[slot_index].access(++access_counter);
+        return false;
+    }
+
+    bool evict = false;
+    if(isFull())
+        evict = evictLRU();
+
+    slot_index = findEmptySlot();
+    slots[slot_index].store(PointerWrapper<AudioTrack>(track.release()), ++access_counter);
+    return evict;
 }
 
 bool LRUCache::evictLRU() {
@@ -64,7 +77,18 @@ size_t LRUCache::findSlot(const std::string& track_id) const {
  * TODO: Implement the findLRUSlot() method for LRUCache
  */
 size_t LRUCache::findLRUSlot() const {
-    return 0; // Placeholder
+    size_t min_index = 0;
+    bool isEmpty = true;
+    for (size_t i = 0; i < max_size; ++i) {
+        if (slots[i].isOccupied())
+        {
+            isEmpty = false;
+            if(slots[i].getLastAccessTime() < slots[min_index].getLastAccessTime())
+                min_index = i;
+        }
+    }
+    if(isEmpty) return max_size;
+    return min_index;
 }
 
 size_t LRUCache::findEmptySlot() const {

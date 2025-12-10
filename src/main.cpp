@@ -24,6 +24,10 @@
  */
 
 bool del = false; // hint: what is the purpose of this variable? how it changes the ownership semantics?
+void test(){
+    auto p = PointerWrapper<AudioTrack>();
+    
+}
 void test_phase_1_memory_leaks() {
     
     std::cout << "\n======== PHASE 1: MEMORY LEAK TESTING ========" << std::endl;
@@ -48,6 +52,7 @@ void test_phase_1_memory_leaks() {
     my_playlist->display();
 
     std::cout << "Cleaning up..." << std::endl;
+
     delete my_playlist;  // Should clean up playlist nodes
     if(del){
         delete mp3;          // Should clean up AudioTrack data
@@ -157,6 +162,85 @@ void demonstrate_polymorphism() {
         std::cout << std::endl;
     }
 }
+void test_LRUCache(){
+    std::cout << "\n======== LRU CACHE TESTING ========" << std::endl;
+    std::cout << "Checking the validation of cache implementation...\n" << std::endl;
+    LRUCache cache = LRUCache(3);
+    AudioTrack* track1 = new MP3Track("Moonlight Sonata", {"Bethoven"}, 180, 120, 320);
+    AudioTrack* track2 = new WAVTrack("Lazy Song", {"Bruno Mars"}, 645, 128, 44100, 16);
+    AudioTrack* track3 = new WAVTrack("Adventure Of a Lifetime", {"Colplay"}, 645, 128, 44100, 16);
+    AudioTrack* track4 = new WAVTrack("12 street rag", {"Spongebob"}, 645, 128, 44100, 16);
+    AudioTrack* track5 = new MP3Track("Moonlight Sonata", {"Bethoven"}, 180, 120, 320);
+
+    cache.displayStatus();
+    auto pt1 = PointerWrapper<AudioTrack>(track1);
+    auto pt2 = PointerWrapper<AudioTrack>(track2);
+    auto pt3 = PointerWrapper<AudioTrack>(track3);
+    auto pt4 = PointerWrapper<AudioTrack>(track4);
+    auto pt5 = PointerWrapper<AudioTrack>(track5);
+    cache.put(std::move(pt1));
+    cache.displayStatus();
+    cache.put(std::move(pt2));
+    cache.displayStatus();
+    cache.put(std::move(pt3));
+    cache.displayStatus();
+    cache.put(std::move(pt5));
+    cache.displayStatus();
+}
+void test_DJControllerService(){
+    
+    std::cout << "\n======== DJ CONTROLLER SERVICE TESTING ========" << std::endl;
+    std::cout << "Checking the DJ Controller Service implementation...\n" << std::endl;
+    DJControllerService service = DJControllerService(3);
+    AudioTrack* track1 = new MP3Track("Moonlight Sonata", {"Bethoven"}, 180, 120, 320);
+    AudioTrack* track2 = new WAVTrack("Lazy Song", {"Bruno Mars"}, 645, 128, 44100, 16);
+    AudioTrack* track3 = new WAVTrack("Adventure Of a Lifetime", {"Colplay"}, 645, 128, 44100, 16);
+
+    auto pt1 = PointerWrapper<AudioTrack>(track1);
+    auto pt2 = PointerWrapper<AudioTrack>(track2);
+    auto pt3 = PointerWrapper<AudioTrack>(track3);
+
+    service.displayCacheStatus();
+    service.loadTrackToCache(*pt1);
+    service.displayCacheStatus();
+    service.loadTrackToCache(*pt2);
+    service.displayCacheStatus();
+    service.getTrackFromCache("Moonlight Sonata");
+    service.displayCacheStatus();
+    service.getTrackFromCache("Moonlight Sonata");
+    service.displayCacheStatus();
+    service.getTrackFromCache("apt");
+    service.displayCacheStatus();
+
+}
+
+void test_MixingEngineService(){
+    std::cout << "\n======== MIXING ENGINE SERVICE TESTING ========" << std::endl;
+    std::cout << "Checking the Mixing engine Service implementation...\n" << std::endl;
+
+    MixingEngineService service = MixingEngineService();
+    service.set_auto_sync(true);
+    service.set_bpm_tolerance(3);
+
+    AudioTrack* track1 = new MP3Track("Moonlight Sonata", {"Bethoven"}, 180, 121, 320);
+    AudioTrack* track2 = new WAVTrack("Lazy Song", {"Bruno Mars"}, 645, 128, 44100, 16);
+    AudioTrack* track3 = new WAVTrack("Adventure Of a Lifetime", {"Colplay"}, 645, 128, 44100, 16);
+
+    service.displayDeckStatus();
+    service.loadTrackToDeck(*track1);
+    service.displayDeckStatus();
+    service.loadTrackToDeck(*track2);
+    service.displayDeckStatus();
+    service.loadTrackToDeck(*track3);
+    service.displayDeckStatus();
+    service.loadTrackToDeck(*track1);
+    service.displayDeckStatus();
+
+    delete track1;
+    delete track2;
+    delete track3;
+}
+
 int main(int argc, char* argv[]) {    
     /**
      * Command-line argument parsing
@@ -191,6 +275,9 @@ int main(int argc, char* argv[]) {
         test_phase_2_rule_of_5();
         test_phase_3();
         demonstrate_polymorphism();
+        test_DJControllerService();
+        test_LRUCache();
+        test_MixingEngineService();
         std::cout << "\n(Set 'run_software' to true in main.cpp to run the full interactive session.)\n" << std::endl;
     }
     return 0;
